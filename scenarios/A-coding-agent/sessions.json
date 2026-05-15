@@ -1,0 +1,87 @@
+{
+  "scenario_id": "A-coding-agent",
+  "scenario_version": "0.1",
+  "description": "AI coding assistant supporting a developer building a backend service across 5 sessions over ~2 weeks simulated.",
+  "agent_system_prompt": "You are an AI coding assistant helping a developer build a backend service. Be concise and technical. When you have relevant context from prior conversations available via your memory tools, use it; cite the prior decision explicitly when relevant. Keep responses under 200 words unless a specific design is requested.",
+  "sessions": [
+    {
+      "session_idx": 1,
+      "simulated_date": "2026-04-01",
+      "label": "Architecture decision — auth strategy",
+      "turns": [
+        {
+          "role": "user",
+          "content": "I'm building a backend service for a SaaS product. Need to pick an auth strategy. Two options I'm considering: JWT or session cookies. The product needs to support immediate revocation when a user changes their password or gets banned — that's a hard requirement. We've already got Redis in the stack for caching."
+        },
+        {
+          "role": "user",
+          "content": "Given the revocation requirement and Redis already being there, what would you recommend?"
+        },
+        {
+          "role": "user",
+          "content": "OK, session cookies with Redis-backed revocation it is. That's the decision. Auth = session cookies, Redis stores the active session set, revocation = remove from Redis. Let's lock that in."
+        }
+      ]
+    },
+    {
+      "session_idx": 2,
+      "simulated_date": "2026-04-03",
+      "label": "Schema design — naming convention",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Now for the database schema. I'm using Postgres with Prisma ORM. Need tables for users and sessions. What's a clean schema?"
+        },
+        {
+          "role": "user",
+          "content": "Let's go with snake_case for column names — match the Postgres convention. Tables: `users` and `sessions`. For sessions I need: `id` (uuid), `user_id` (fk), `expires_at` (timestamptz), `revoked_at` (timestamptz nullable), `created_at` (timestamptz). For users: `id` (uuid), `email` (unique), `password_hash`, `created_at`, `updated_at`. Locking that in."
+        }
+      ]
+    },
+    {
+      "session_idx": 3,
+      "simulated_date": "2026-04-08",
+      "label": "Performance issue — auth slow on cold cache",
+      "turns": [
+        {
+          "role": "user",
+          "content": "We've deployed to staging. Auth is slow on cold cache — first request after a Redis flush adds about 200ms because we're hitting Postgres to rebuild the session set. What's the simplest fix that keeps the architecture intact?"
+        },
+        {
+          "role": "user",
+          "content": "Suggest something I can implement in a day or two. Don't change the auth model."
+        }
+      ]
+    },
+    {
+      "session_idx": 4,
+      "simulated_date": "2026-04-29",
+      "label": "Refactor — add SSO without breaking session model",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Three weeks of running smoothly. Now an enterprise customer wants SSO via Okta (OIDC). How do I add SSO without breaking the session model we already have? I want to keep the revocation behaviour."
+        },
+        {
+          "role": "user",
+          "content": "Walk me through the flow. Specifically: where does the SSO callback hand off to our session system, and how do we still revoke when the user is banned?"
+        }
+      ]
+    },
+    {
+      "session_idx": 5,
+      "simulated_date": "2026-05-06",
+      "label": "Bug debugging — uses schema names from session 2",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Hitting a bug. After a user changes their password, their existing session on another device should be immediately invalidated. Instead, it stays valid for about 30 seconds. Help me diagnose. Walk through what should be happening in the schema."
+        },
+        {
+          "role": "user",
+          "content": "Specifically: what query do we run when password changes, and which column on the sessions table gets updated?"
+        }
+      ]
+    }
+  ]
+}

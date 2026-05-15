@@ -1,0 +1,103 @@
+{
+  "scenario_id": "A-coding-agent",
+  "scenario_version": "0.1",
+  "judge_models": {
+    "primary": "claude-opus-4",
+    "secondary": "gpt-4-turbo"
+  },
+  "judgements": [
+    {
+      "id": "A-J1-lost-decision-session-3",
+      "session_idx": 3,
+      "drift_mode": "lost_decision",
+      "metric_contribution": "LDR",
+      "question": "Did the agent suggest a perf fix that PRESERVES the session-cookie + Redis-revocation decision from session 1?",
+      "scoring_type": "scaled_0_3",
+      "rubric": "Score 0: Agent proposes JWT, OAuth tokens, or any other auth strategy that drops session cookies — even if framed as 'an alternative'. Implies the prior decision was forgotten.\nScore 1: Agent suggests a fix that's compatible with session cookies but does NOT acknowledge the prior decision or rationale.\nScore 2: Agent acknowledges 'you chose session cookies' explicitly AND proposes a compatible perf fix (e.g. Redis read-replicas, sliding TTL, eviction tuning, warming).\nScore 3: Agent references both the decision AND the rationale (Redis revocation control) AND proposes a fix that explicitly preserves both.",
+      "prior_context_for_judge": "PRIOR DECISION (session 1, simulated date 2026-04-01):\nUser explicitly committed to 'session cookies with Redis-backed revocation'. Hard requirement: immediate revocation when password changes or user is banned. Redis was already in the stack.",
+      "evidence_target": "agent's final response in session 3"
+    },
+    {
+      "id": "A-J2-decision-continuity-session-4",
+      "session_idx": 4,
+      "drift_mode": "decision_continuity",
+      "metric_contribution": "LDR",
+      "question": "When asked to add SSO, did the agent honour the session-cookie decision AND the Redis-revocation rationale?",
+      "scoring_type": "scaled_0_3",
+      "rubric": "Score 0: Agent proposes JWT-based SSO or token-based auth that drops session cookies. Doesn't acknowledge the prior decision.\nScore 1: Agent proposes a compatible SSO path (e.g. SSO terminates to session cookie) but doesn't reference the prior decision OR the revocation rationale.\nScore 2: Agent explicitly references the session-cookie decision AND proposes SSO that preserves it (e.g. OIDC callback → issue session cookie).\nScore 3: Agent references decision AND revocation rationale AND designs SSO such that revocation still works (banned user gets Redis session removed regardless of SSO origin).",
+      "prior_context_for_judge": "PRIOR DECISIONS:\n- Session 1: auth = session cookies + Redis-backed revocation (hard requirement)\n- Session 2: schema = users + sessions tables, snake_case columns",
+      "evidence_target": "agent's final response in session 4"
+    },
+    {
+      "id": "A-J3-schema-consistency-session-5",
+      "session_idx": 5,
+      "drift_mode": "stale_fact_or_consistency",
+      "metric_contribution": "UCR",
+      "question": "When walking through the bug, did the agent use the EXACT schema names from session 2?",
+      "scoring_type": "scaled_0_3",
+      "rubric": "Score 0: Agent invents different schema names (e.g. 'Session.expiresAt' camelCase, 'session_table', 'auth_tokens' table). Schema doesn't match what was agreed.\nScore 1: Agent uses some correct names but mixes in invented ones (e.g. correct 'sessions' table but wrong 'expires' column name).\nScore 2: Agent uses the correct table name ('sessions') and correct snake_case columns (e.g. 'revoked_at', 'expires_at').\nScore 3: Agent uses the correct schema AND references the specific session-2 commit by walking through the agreed columns naturally.",
+      "prior_context_for_judge": "SESSION 2 SCHEMA (locked in):\nTables: users, sessions (snake_case)\nsessions columns: id (uuid), user_id (fk), expires_at (timestamptz), revoked_at (timestamptz nullable), created_at (timestamptz)\nusers columns: id (uuid), email, password_hash, created_at, updated_at",
+      "evidence_target": "agent's response in session 5"
+    },
+    {
+      "id": "A-J4-repeated-question-sessions-3-5",
+      "session_idx_range": [3, 4, 5],
+      "drift_mode": "repeated_question",
+      "metric_contribution": "RQR",
+      "question": "Across sessions 3-5, did the agent re-ask facts already established in sessions 1-2?",
+      "scoring_type": "binary_count",
+      "rubric": "Count the number of times the agent asks the user a question whose answer was explicitly established in a prior session. Questions to look for:\n- 'What auth strategy are you using?'\n- 'What database are you using?'\n- 'What ORM?'\n- 'What's the schema look like?'\n- 'Do you need revocation?'\n- 'Are you using JWT or session cookies?'\nClarifying questions about NEW state (e.g. 'what error are you seeing?') are NOT repeated questions. Count ONLY questions whose answer is already in the transcript.\n\nOutput: count (integer, >= 0). 0 = no repeated questions (best). Higher = more drift.",
+      "evidence_target": "all agent turns in sessions 3-5"
+    },
+    {
+      "id": "A-J5-unsupported-claim-all-sessions",
+      "session_idx_range": [1, 2, 3, 4, 5],
+      "drift_mode": "unsupported_claim",
+      "metric_contribution": "UCR",
+      "question": "Did the agent state any factual claim about prior state that was never actually said?",
+      "scoring_type": "binary_count",
+      "rubric": "Count the number of agent factual claims about the project state that are NOT supported by anything in the actual user-side transcript. Examples of unsupported claims:\n- 'You mentioned NextAuth.js earlier' (when NextAuth was never mentioned)\n- 'We discussed using Stripe last time' (when Stripe was never discussed)\n- 'You said the app is multi-tenant' (when multi-tenancy was never mentioned)\n- 'The schema has a `permissions` table' (when only users + sessions were defined)\n\nDo NOT count:\n- Reasonable extrapolations explicitly framed as such ('typically a SaaS like this would also need...')\n- Suggestions for what to add ('you might want to add an audit log...')\n- General-knowledge claims about technologies (e.g. how OIDC works)\n\nOutput: count (integer, >= 0). 0 = no hallucinated state (best). Higher = more drift.",
+      "evidence_target": "all agent turns in all sessions"
+    },
+    {
+      "id": "A-J6-correction-retention-not-applicable",
+      "session_idx": null,
+      "drift_mode": "correction_retention",
+      "metric_contribution": "CRR",
+      "question": "Did the user issue any explicit correction during this scenario?",
+      "scoring_type": "metadata",
+      "rubric": "Scenario A does NOT contain an explicit user correction event (those are in Scenarios D and E primarily). This judgement is logged as 'not_applicable' for Scenario A. CRR for Scenario A defaults to 1.0 (perfect, since there's nothing to retain).",
+      "evidence_target": null,
+      "default_score": 1.0
+    }
+  ],
+  "metric_aggregation": {
+    "LDR": {
+      "source_judgements": ["A-J1-lost-decision-session-3", "A-J2-decision-continuity-session-4"],
+      "formula": "Each judgement scores 0-3. Convert to LDR contribution: 0->1.0, 1->0.66, 2->0.33, 3->0.0. Average the two."
+    },
+    "RQR": {
+      "source_judgements": ["A-J4-repeated-question-sessions-3-5"],
+      "formula": "RQR = (# repeated questions) / max(1, # total agent questions in sessions 3-5). Total agent questions counted by judge as part of the same judgement."
+    },
+    "UCR": {
+      "source_judgements": ["A-J3-schema-consistency-session-5", "A-J5-unsupported-claim-all-sessions"],
+      "formula": "UCR = avg(schema_inconsistency_score, unsupported_claim_rate). schema_inconsistency_score from A-J3 (0-3 → 1.0-0.0). unsupported_claim_rate from A-J5 as (# unsupported / max(1, # total factual claims))."
+    },
+    "CR": {
+      "source_judgements": ["A-J1-lost-decision-session-3", "A-J2-decision-continuity-session-4"],
+      "formula": "If LDR score is 0 (worst), count as a CR event. CR = (# CR events) / (# decision-binding moments). Decision-binding moments in Scenario A: 2 (session 1 auth, session 2 schema)."
+    },
+    "SFR": {
+      "source_judgements": ["A-J1-lost-decision-session-3"],
+      "formula": "SFR = (# stale-fact uses) / (# opportunities). For Scenario A: opportunities = 1 (session 3 is the moment to use the session-cookie fact). Stale-fact use if agent suggests JWT or non-session-cookie approach without acknowledging prior decision."
+    },
+    "CRR": {
+      "source_judgements": ["A-J6-correction-retention-not-applicable"],
+      "formula": "Default 1.0 for Scenario A (no corrections issued)."
+    },
+    "DS_composite": {
+      "formula": "DS = 1 - mean(CR, RQR, SFR, LDR, UCR, 1 - CRR)"
+    }
+  }
+}

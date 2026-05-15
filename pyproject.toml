@@ -1,0 +1,49 @@
+[project]
+name = "agent-drift-eval"
+version = "0.1.0"
+description = "Public benchmark for agent drift — multi-session decision continuity, contradiction resistance, stale-fact suppression, correction retention."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "HopiumLab" }]
+requires-python = ">=3.11"
+
+# Core runtime deps — runner-specific deps are optional extras below.
+dependencies = [
+    "anthropic>=0.40.0",           # default agent LLM (Claude Sonnet 3.7) + Opus judge
+    "openai>=1.50.0",              # GPT-4 Turbo judge
+    "pydantic>=2.9.0",             # transcript / judgement validation
+    "python-dotenv>=1.0.0",        # .env loading
+]
+
+[project.optional-dependencies]
+# Each runner has its own SDK; install only what you need.
+skymem = []                         # uses HTTP via the BYOK Docker stack — no Python SDK needed
+mem0   = ["mem0ai>=0.1.0"]
+zep    = ["zep-cloud>=2.0.0", "graphiti-core>=0.5.0"]
+letta  = ["letta-client>=0.1.0"]
+memori = ["memori>=0.2.0"]
+# Dev tooling
+dev    = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10"]
+
+[project.scripts]
+adrift = "harness.eval:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "W"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["harness*", "runners*", "judges*"]
